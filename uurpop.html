@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>uurcore.exe</title>
+<meta name="claude:search" content="Three.js ile yapılmış, noktalı dokulu, tek gözlü etkileşimli uurcore maskotu. Açılış, düşünme, uyku, sevinç ve hata animasyonları olan Y2K tarzı bir uygulama demosu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;place-items:center;padding:12px;font:11px Michroma,Verdana,sans-serif;background:linear-gradient(#ff8a1f55,transparent 40%),repeating-linear-gradient(90deg,#4a1fd044 0 1px,transparent 1px 32px),repeating-linear-gradient(#4a1fd044 0 1px,transparent 1px 32px),#12052e}
+.win{display:flex;flex-direction:column;width:min(520px,100%);height:min(720px,100%);padding:6px;gap:6px;border-radius:16px;background:linear-gradient(160deg,#fff,#a9a6c4 30%,#eeeaff 55%,#77739c);box-shadow:0 0 40px #8b4dff99;color:#1b0b45}
+header{display:flex;justify-content:space-between;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,#4a1fd0,#a43a9e,#ff8a1f);color:#fff}
+canvas{flex:1;min-height:0;width:100%;background:#000;border-radius:8px;touch-action:none;cursor:pointer;image-rendering:pixelated}
+#name{margin:0;text-align:center;min-height:1.4em}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+button{font:inherit;color:#1b0b45;cursor:pointer;padding:9px 14px;border:1px solid #6a5acd;border-radius:99px;background:linear-gradient(#fff,#cfc8ff 48%,#9d8cf0 52%,#d9d2ff);box-shadow:0 2px 4px #0005}
+button[aria-pressed=true]{background:linear-gradient(#ffe3c4,#ffad55 48%,#ff7a14 52%,#ffc489)}
+button:focus-visible{outline:2px solid #4a1fd0;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="win"><header><span>uurcore.exe</span><span aria-hidden="true">✦ ✧</span></header>
+<p id="name" aria-live="polite">açılıyor...</p>
+<nav><button data-m="boot">Açılış</button><button data-m="idle">Uyanık</button><button data-m="think">Düşün</button><button data-m="sleep">Uyu</button><button data-m="joy">Sevin</button><button data-m="err">Hata</button></nav></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+try{
+const R=new THREE.WebGLRenderer();R.setPixelRatio(1);document.querySelector('header').after(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,50);
+const U={look:{value:new THREE.Vector2()},open:{value:1},time:{value:0}};
+const vs=`varying vec3 n,o;void main(){o=position;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const common=`precision highp float;varying vec3 n,o;uniform vec2 look;uniform float open,time;
+float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+vec3 ramp(float i){if(i<.5)return vec3(0.);if(i<1.5)return vec3(.29,.11,.82);if(i<2.5)return vec3(.64,.23,.62);if(i<3.5)return vec3(.85,.38,.35);return vec3(1.,.54,.12);}
+vec3 dither(float t){vec2 c=floor(gl_FragCoord.xy/3.);return ramp(floor(clamp(t,0.,1.)*4.+b2(.5*c)*.25+b2(c)));}
+float light(){vec3 N=normalize(n);float key=max(dot(N,normalize(vec3(.9,.25,.25))),0.);float rim=pow(1.-abs(N.z),2.5);
+return .05+pow(key,1.6)*.72+rim*.28+sin(o.x*9.+o.y*7.)*sin(o.y*11.-o.z*8.)*.04;}`;
+const mat=body=>new THREE.ShaderMaterial({uniforms:U,vertexShader:vs,fragmentShader:common+`void main(){float t=light();vec3 col=dither(t);${body}gl_FragColor=vec4(col,1.);}`});
+const eye=`vec3 d=normalize(o);vec2 p=d.xy-look*.2;
+if(d.z>.3){float r=length(p);
+ if(r<.56){float lid=open*.5*sqrt(max(0.,1.-p.x*p.x/.32));
+  if(abs(p.y)<lid){col=dither(.12+.18*smoothstep(.3,.5,r));
+   if(r<.4&&length(p-vec2(.11,.08))>.33)col=dither(.55+.55*(-p.x-p.y));
+   if(length((p-vec2(.15,-.06))*vec2(1.,1.35))<.065)col=vec3(.86,.88,.45);
+  }else if(abs(p.y)<lid+.05)col=dither(.45);
+  else col=dither(t*.8);}}`;
+const bot=new THREE.Group();scene.add(bot);
+const body=new THREE.Mesh(new THREE.SphereGeometry(1,96,96),mat(eye));body.scale.set(1.08,1,1);bot.add(body);
+const plain=mat('');
+[-1,1].forEach(s=>{const ear=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,32),plain);ear.position.set(s*.66,.96,0);ear.rotation.z=-s*.55;bot.add(ear);
+});
+const white=new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:`precision highp float;varying vec3 n,o;float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}void main(){vec2 c=floor(gl_FragCoord.xy/3.);float l=max(dot(normalize(n),normalize(vec3(.4,.5,.8))),0.);float i=floor(l*2.+b2(.5*c)*.25+b2(c));gl_FragColor=vec4(i<.5?vec3(.62,.55,.86):i<1.5?vec3(.86,.83,.97):vec3(1.),1.);}`});
+const ink=new THREE.MeshBasicMaterial({color:0x1b0b45});
+const gloves=[-1,1].map(s=>{const g=new THREE.Group();
+const add=(geo,x,y,z,p=g,mat=white)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);p.add(q);return q};
+const ball=r=>new THREE.SphereGeometry(r,24,24);
+add(ball(.22),0,0,0).scale.set(1,1.05,.65);
+const finger=(x,y,rz,len)=>{const f=new THREE.Group();f.position.set(x,y,0);f.rotation.z=rz;g.add(f);add(new THREE.CylinderGeometry(.075,.075,len,20),0,len/2,0,f);add(ball(.075),0,len,0,f)};
+finger(-.13,.12,.2,.17);finger(0,.16,0,.2);finger(.13,.12,-.2,.17);finger(-s*.17,-.04,s*1.1,.15);
+add(new THREE.CylinderGeometry(.14,.23,.18,28),0,-.26,0);
+add(new THREE.TorusGeometry(.145,.025,10,32),0,-.17,0).rotation.x=Math.PI/2;
+[-.07,0,.07].forEach(x=>add(new THREE.BoxGeometry(.018,.15,.02),x,.02,.145,g,ink));
+g.position.set(s*1.3,-.55,.4);g.rotation.z=-s*.35;bot.add(g);return g});
+const bits=[...Array(14)].map((_,i)=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.03+(i%3)*.02),plain);scene.add(m);return m});
+const aim=new THREE.Vector2(),el=R.domElement,say=document.getElementById('name');
+const text={boot:'açılıyor...',idle:'çevrimiçi',think:'düşünüyor...',sleep:'zZz... uyandırmak için dokun',joy:'yaşasın!',err:'hata 404: ruh bulunamadı'};
+let mode,start=0,blink=2,last=0,down=false,petted=0;
+const clock=new THREE.Clock(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function set(m){mode=m;start=last=clock.getElapsedTime();say.textContent=text[m];document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>set(b.dataset.m));
+function point(e){const r=el.getBoundingClientRect();aim.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2).clampScalar(-1,1);last=clock.getElapsedTime()}
+el.addEventListener('pointerdown',e=>{down=true;petted=0;el.setPointerCapture(e.pointerId);point(e)});
+el.addEventListener('pointermove',e=>{point(e);if(down){petted+=Math.abs(e.movementX)+Math.abs(e.movementY);if(petted>60)say.textContent='mırr...'}});
+function up(){if(!down)return;down=false;if(mode==='sleep')set('idle');else if(petted<=60)set('joy');else say.textContent=text[mode]}
+el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+function size(){const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.position.z=Math.max(7,5.4/cam.aspect);cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(el);size();set('boot');
+R.setAnimationLoop(()=>{const t=U.time.value=clock.getElapsedTime(),a=t-start,m=calm?0:1;
+if(mode==='boot'&&a>2.6)set('idle');
+if(mode==='joy'&&a>1.8)set('idle');
+if(mode==='err'&&a>2.5)set('idle');
+if(mode==='idle'&&t-last>20)set('sleep');
+const boot=mode==='boot'?Math.min(1,a/2):1,ease=1-Math.pow(1-boot,3),sleep=mode==='sleep',think=mode==='think',joy=mode==='joy',err=mode==='err';
+const look=aim.clone();
+if(think)look.set(Math.sin(t*2)*.3,.8);else if(t-last>3)look.set(Math.sin(t*.6)*.5*m,Math.sin(t*.9)*.3*m);
+U.look.value.lerp(look,.08);
+if(t>blink+.18)blink=t+2+Math.random()*3;
+let open=t>blink?Math.abs((t-blink)/.09-1):1;
+if(sleep)open=0;else if(joy||(down&&petted>60))open=.35;else if(mode==='boot')open=Math.max(0,(a-1.9)/.5);
+U.open.value+=(Math.min(1,open)-U.open.value)*.4;
+const hop=joy?Math.abs(Math.sin(a*7))*(1-a/1.8)*m:0,breath=sleep?Math.sin(t*1.6)*.04*m:0,shake=err?Math.sin(t*60)*.08*m:0;
+bot.position.set(shake,(sleep?-.2:Math.sin(t*1.5)*.08*m)+hop*.7,0);
+const k=Math.max(.01,ease);bot.scale.set(k*(1+breath-hop*.05),k*(1-breath+hop*.1),k);
+bot.rotation.set(sleep?.2:-U.look.value.y*.2,U.look.value.x*.3+(joy?Math.min(1,a/1.2)*Math.PI*2*m:0)+(1-ease)*6*m,err?shake:0);
+bits.forEach((b,i)=>{const g=i*2.4+t*(think?2:.15*(1+i%3*.4))*m,r=(think?1.7:1.8+i%4*.2)+(1-ease)*4;
+const x=think?Math.cos(i/14*6.283+t*2*m)*r:Math.cos(g)*r,y=think?1.6+Math.sin(i/14*6.283+t*2*m)*.25:sleep?-1.2+(i%3)*.1:Math.sin(i*1.7)*1.3+(1-ease)*Math.sin(i)*3;
+const z=think?Math.sin(i/14*6.283+t*2*m):Math.sin(g);
+b.position.lerp(new THREE.Vector3(x+(err?(Math.random()-.5)*.6*m:0),y,z),mode==='boot'?1:.1);b.rotation.y=t*m;b.scale.setScalar(joy?2:1)});
+gloves.forEach((g,i)=>{const s=i?1:-1,chin=think&&i===1;
+let x=s*1.3,y=-.55+Math.sin(t*2+i*2)*.06*m,z=.4,rz=-s*.35;
+if(joy){y=.35;rz=-s*.2+Math.sin(a*14)*.45*m}
+if(sleep){x=s*.75;y=-.9;z=.8;rz=-s*1.2}
+if(chin){x=.45;y=-.72+Math.sin(t*5)*.04*m;z=1.05;rz=.7}
+if(err){y+=Math.random()*.2*m;rz=-s*1.6}
+g.position.lerp(new THREE.Vector3(x,y,z),.12);g.rotation.z+=(rz-g.rotation.z)*.18});
+R.domElement.style.filter=err?'hue-rotate('+Math.floor(t*12)*70+'deg)':'';
+R.render(scene,cam)});
+}catch(e){document.getElementById('name').textContent='Bu cihazda 3B görüntü açılamadı.'}
+</script>
+</body>
+</html>
